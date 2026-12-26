@@ -673,11 +673,13 @@ export namespace Frontlines {
         }
     }
 
+    function handleCapturePointCapturing(capturePoint: mod.CapturePoint): void {
+        mod.SetCapturePointNeutralizationTime(capturePoint, frontlinesSettings.captureNeutralizationTime);
+    }
+
     function handleCapturePointCaptured(eventCapturePoint: mod.CapturePoint): void {
         const capturingTeam = mod.GetCurrentOwnerTeam(eventCapturePoint);
         if (!mod.Equals(capturingTeam, neutralTeam())) {
-            mod.SetCapturePointNeutralizationTime(eventCapturePoint, frontlinesSettings.captureNeutralizationTime);
-
             // update captures stat
             const capturers = mod.GetPlayersOnPoint(eventCapturePoint);
             for (let i = 0; i < mod.CountOf(capturers); i++) {
@@ -796,6 +798,7 @@ export namespace Frontlines {
         Events.OnMCOMArmed.subscribe(handleMCOMArmed);
         Events.OnMCOMDefused.subscribe(handleMCOMDefused);
         Events.OnMCOMDestroyed.subscribe(handleMCOMDestroyed);
+        Events.OnCapturePointCapturing.subscribe(handleCapturePointCapturing);
         Events.OnCapturePointCaptured.subscribe(handleCapturePointCaptured);
         Events.OngoingGlobal.subscribe(handleOngoingGlobal);
         if (frontlinesSettings.enableTeamSwitch) {
