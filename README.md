@@ -11,7 +11,7 @@ all capture points within a sector, a team gains control over that sector and pu
 
 ### Sector Capture
 
-In the opening stage, teams fight for the central sector of the map.  
+In the opening stage, teams fight for the central sector of the map.
 Capture rate is a fixed time (no capture multiplier by the amount of players on point), while neutralize rate is
 increased.
 
@@ -34,3 +34,19 @@ currently holding the most territory wins.
 #### Overtime
 
 While an MCOM is armed, the attack phase does not end when its timer or the attacking team's reinforcements run out, nor does the match end when the time limit is reached. Overtime lasts until no MCOM is armed anymore, which happens when the armed MCOM is defused or destroyed. The attackers then retreat by one sector, or the match ends for the time limit.
+
+## Maps
+
+The following maps are currently available:
+- Contaminated
+- Hagental Base
+- Mirak Valley
+- Railway to Golmud
+- Siege of Cairo
+- Wake Island
+
+## Known Limitations
+
+Setting the owner of a capture point to the neutral team (team 0) is currently buggy.
+As a workaround, capture points are initially owned by team 3 and thus appear as being owned by the enemy.
+The neutralization time is set to 0, so that they behave like neutral points.

@@ -16,6 +16,15 @@ Do not add default event handler functions of the game as they would interfere w
 This section defines the object ID scheme every Frontlines level must follow, the rules checked at startup, and a working
 example (Atoll).
 
+To make a new Frontlines level, use the templates available in `levels/godot/`:
+
+- `frontlines_3sector.tscn` for a 3 sector layout
+- `frontlines_5sector.tscn` for a 5 sector layout
+- `frontlines_7sector.tscn` for a 7 sector layout
+
+Simply copy the nodes from the template into the map scene and adjust the positions.
+The templates already define the correct IDs.
+
 ### Level sources
 
 Each level exists as a Godot source and its spatial export.
