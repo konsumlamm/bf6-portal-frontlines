@@ -1,5 +1,5 @@
 export interface NotificationOptions {
-    icon: mod.WorldIconImages;
+    icon?: mod.WorldIconImages;
     size: mod.GameEventNotificationSizes;
     color: mod.GameEventNotificationColors;
     style?: mod.GameEventNotificationStyles;
@@ -10,7 +10,9 @@ export interface NotificationOptions {
 
 export function sendNotification(receiver: mod.Player | mod.Team, options: NotificationOptions): void {
     const notification = mod.CreateGameEventNotificationData();
-    mod.SetIconForGameEventNotificationData(notification, options.icon);
+    if (options.icon) {
+        mod.SetIconForGameEventNotificationData(notification, options.icon);
+    }
     mod.SetSizeForGameEventNotificationData(notification, options.size);
     mod.SetColorForGameEventNotificationData(notification, options.color);
     mod.SetStyleForGameEventNotificationData(notification, options.style ?? mod.GameEventNotificationStyles.Normal);

@@ -161,27 +161,6 @@ export namespace Frontlines {
         return mod.GetTeam(0);
     }
 
-    function isMcomArmed(): boolean {
-        const currentSector = getCurrentSector();
-        return currentSector instanceof FrontlinesMcomSector && currentSector.hasArmedMcom();
-    }
-
-    /**
-     * Checks if overtime is active and resolves it
-     * in case the conditions are met
-     */
-    function resolveOvertime(): void {
-        if (!overtime || isMcomArmed()) return;
-        overtime = false;
-
-        if (lastElapsedSeconds >= frontlinesSettings.timeLimit) {
-            mod.EndGameMode(getTimeLimitWinner());
-        } else {
-            // the attackers retreat by one sector, the defenders advance
-            nextSector(getCurrentSector().ownerTeam);
-        }
-    }
-
     /**
      * Called every tick from OngoingGlobal; does the per-second work once per elapsed second.
      */
@@ -191,17 +170,15 @@ export namespace Frontlines {
         lastElapsedSeconds = elapsedSeconds;
 
         if (elapsedSeconds >= frontlinesSettings.timeLimit) {
-            overtime = true;
-            resolveOvertime();
+            tryEndPhase();
         }
         if (getCurrentSector() instanceof FrontlinesMcomSector && elapsedSeconds >= mcomAttackEndTime) {
-            overtime = true;
-            resolveOvertime();
+            tryEndPhase();
         }
 
         ui?.setTimer(frontlinesSettings.timeLimit - elapsedSeconds);
         if (getCurrentSector() instanceof FrontlinesMcomSector) {
-            ui?.setAttackTimeRemaining(mcomAttackEndTime - elapsedSeconds);
+            ui?.setAttackTimeRemaining(overtime ? 0 : mcomAttackEndTime - elapsedSeconds);
         }
     }
 
@@ -209,8 +186,6 @@ export namespace Frontlines {
 
     //#region Gameplay Functions
     function updateSectorsState(): void {
-        overtime = false;
-
         for (let i = 0; i < sectors.length; i++) {
             const sector = sectors[i];
             if (i === currentSectorIndex) {
@@ -329,6 +304,56 @@ export namespace Frontlines {
             });
         }
     }
+
+    /** Starts overtime. Plays a voice-over, music and sends a notification. */
+    function startOvertime(): void {
+        overtime = true;
+        playVO(mod.GetTeam(1), mod.VoiceOverEvents2D.TimeOvertime, mod.VoiceOverFlags.Alpha);
+        playVO(mod.GetTeam(2), mod.VoiceOverEvents2D.TimeOvertime, mod.VoiceOverFlags.Alpha);
+        mod.PlayMusic(mod.MusicEvents.Core_Overtime_Loop);
+        const overtimeNotificationOptions = {
+            size: mod.GameEventNotificationSizes.Large,
+            color: mod.GameEventNotificationColors.Neutral,
+            style: mod.GameEventNotificationStyles.Arrows,
+            message: mod.Message(mod.stringkeys.frontlines.OvertimeLabel),
+        };
+        sendNotification(mod.GetTeam(1), overtimeNotificationOptions);
+        sendNotification(mod.GetTeam(2), overtimeNotificationOptions);
+    }
+
+    /** Ends Overtime. Stops the current music */
+    function endOvertime(): void {
+        overtime = false;
+        mod.PlayMusic(mod.MusicEvents.Core_Stop); // stop the current music
+    }
+
+    /**
+     * Ends the current phase, unless the conditions for overtime are satisfied.
+     * Runs {@link startOvertime} when overtime starts and {@link endOvertime} when overtime ends.
+     */
+    function tryEndPhase(): void {
+        const currentSector = getCurrentSector();
+        if (currentSector instanceof FrontlinesMcomSector) {
+            if (currentSector.hasArmedMcom()) {
+                if (!overtime) {
+                    startOvertime();
+                }
+            } else {
+                if (overtime) {
+                    endOvertime();
+                }
+                if (lastElapsedSeconds >= frontlinesSettings.timeLimit) {
+                    mod.EndGameMode(getTimeLimitWinner());
+                } else {
+                    // the attackers retreat by one sector, the defenders advance
+                    nextSector(currentSector.ownerTeam);
+                }
+            }
+        } else if (currentSector instanceof FrontlinesCaptureSector) {
+            mod.EndGameMode(getTimeLimitWinner());
+        }
+    }
+
     //#endregion
 
     //#region Initialization
@@ -651,7 +676,9 @@ export namespace Frontlines {
         const currentSector = getCurrentSector();
         if (currentSector instanceof FrontlinesMcomSector) {
             currentSector.disarmMcom(mod.GetObjId(eventMCOM));
-            resolveOvertime();
+            if (overtime) {
+                tryEndPhase();
+            }
         }
     }
 
@@ -663,10 +690,12 @@ export namespace Frontlines {
             ui?.updateSectorProgress(currentSector);
             if (mod.Equals(currentSector.isCapturedByTeam(), getEnemyTeam(currentSector.ownerTeam))) {
                 console.log('MCOM sector has been captured by the enemy!');
-                overtime = false;
+                if (overtime) {
+                    endOvertime();
+                }
                 mod.EndGameMode(getEnemyTeam(currentSector.ownerTeam));
-            } else {
-                resolveOvertime();
+            } else if (overtime) {
+                tryEndPhase();
             }
         } else {
             console.log(`ERROR: handleMCOMDestroyed() - Current sector is not a FrontlinesMcomSector!`);
@@ -770,8 +799,7 @@ export namespace Frontlines {
                     ui?.setUnitsRemaining(unitsRemaining, frontlinesSettings.maxUnitsRemaining);
                 }
                 if (unitsRemaining <= 0) {
-                    overtime = true;
-                    resolveOvertime();
+                    tryEndPhase();
                 }
             }
         }
